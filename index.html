@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JAVIS — AI Agent Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #e62429;
+  --gold: #f0b323;
+  --dark: #0a0a0a;
+  --darker: #050505;
+  --panel: rgba(230, 36, 41, 0.08);
+  --panel-border: rgba(230, 36, 41, 0.25);
+  --gold-glow: rgba(240, 179, 35, 0.4);
+  --red-glow: rgba(230, 36, 41, 0.4);
+  --text: #e8e8e8;
+  --text-dim: #888;
+  --blue: #4fc3f7;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--darker);
+  color: var(--text);
+  font-family: 'Noto Sans JP', 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+}
+
+/* === SCANLINE OVERLAY === */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(230, 36, 41, 0.015) 2px,
+    rgba(230, 36, 41, 0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* === HERO === */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(230, 36, 41, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 70%, rgba(240, 179, 35, 0.06) 0%, transparent 50%);
+}
+
+/* Arc Reactor */
+.arc-reactor {
+  width: 200px;
+  height: 200px;
+  position: relative;
+  margin-bottom: 40px;
+}
+
+.arc-core {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px; height: 40px;
+  background: radial-gradient(circle, #fff 0%, var(--blue) 40%, transparent 70%);
+  border-radius: 50%;
+  box-shadow: 0 0 40px var(--blue), 0 0 80px rgba(79, 195, 247, 0.3);
+  animation: pulse-core 2s ease-in-out infinite;
+}
+
+.arc-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  border: 2px solid rgba(79, 195, 247, 0.4);
+  border-radius: 50%;
+  animation: spin-ring 8s linear infinite;
+}
+
+.arc-ring:nth-child(2) { width: 80px; height: 80px; margin: -40px 0 0 -40px; }
+.arc-ring:nth-child(3) { width: 120px; height: 120px; margin: -60px 0 0 -60px; animation-duration: 12s; animation-direction: reverse; border-color: rgba(240, 179, 35, 0.3); }
+.arc-ring:nth-child(4) { width: 160px; height: 160px; margin: -80px 0 0 -80px; animation-duration: 16s; border-style: dashed; border-color: rgba(230, 36, 41, 0.2); }
+.arc-ring:nth-child(5) { width: 200px; height: 200px; margin: -100px 0 0 -100px; animation-duration: 20s; animation-direction: reverse; border-color: rgba(79, 195, 247, 0.15); }
+
+@keyframes pulse-core {
+  0%, 100% { box-shadow: 0 0 40px var(--blue), 0 0 80px rgba(79, 195, 247, 0.3); }
+  50% { box-shadow: 0 0 60px var(--blue), 0 0 120px rgba(79, 195, 247, 0.5); }
+}
+
+@keyframes spin-ring {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.hero-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(4rem, 10vw, 8rem);
+  font-weight: 900;
+  letter-spacing: 0.3em;
+  background: linear-gradient(135deg, var(--gold) 0%, #fff 50%, var(--red) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-subtitle {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(1rem, 2.5vw, 1.6rem);
+  font-weight: 300;
+  letter-spacing: 0.5em;
+  color: var(--text-dim);
+  margin-top: 10px;
+  text-transform: uppercase;
+}
+
+.hero-tagline {
+  font-size: 1.3rem;
+  color: var(--gold);
+  margin-top: 30px;
+  font-weight: 500;
+  max-width: 600px;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.scroll-hint {
+  position: absolute;
+  bottom: 40px;
+  animation: bounce 2s ease-in-out infinite;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  letter-spacing: 0.2em;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(10px); opacity: 1; }
+}
+
+/* === SECTIONS === */
+section {
+  padding: 100px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.section-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.5em;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.section-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 700;
+  margin-bottom: 20px;
+  background: linear-gradient(90deg, var(--gold), var(--text));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.section-desc {
+  font-size: 1.1rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+  max-width: 700px;
+  margin-bottom: 50px;
+}
+
+/* === HUD PANEL === */
+.hud-panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 30px;
+  position: relative;
+  backdrop-filter: blur(10px);
+}
+
+.hud-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: 20px;
+  width: 60px; height: 3px;
+  background: var(--red);
+}
+
+/* === WHAT IS JAVIS === */
+.what-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  margin-top: 40px;
+}
+
+.what-card {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 35px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.what-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  background: linear-gradient(180deg, var(--red), var(--gold));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.what-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+.what-card:hover::after { opacity: 1; }
+
+.what-card h3 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.1rem;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+
+.what-card p { color: var(--text-dim); line-height: 1.7; font-size: 0.95rem; }
+
+/* === WORKFLOW === */
+.workflow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  margin-top: 40px;
+}
+
+.workflow::before {
+  content: '';
+  position: absolute;
+  left: 30px;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--red), var(--gold), var(--blue));
+}
+
+.wf-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 30px;
+  padding: 25px 0;
+  position: relative;
+}
+
+.wf-num {
+  width: 60px; height: 60px;
+  min-width: 60px;
+  border-radius: 50%;
+  border: 2px solid var(--red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--gold);
+  background: var(--darker);
+  z-index: 1;
+  transition: all 0.3s;
+}
+
+.wf-step:hover .wf-num {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 0 20px var(--red-glow);
+}
+
+.wf-content h3 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.05rem;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.wf-content p { color: var(--text-dim); line-height: 1.7; font-size: 0.95rem; }
+
+.wf-tag {
+  display: inline-block;
+  background: rgba(240, 179, 35, 0.15);
+  color: var(--gold);
+  font-size: 0.75rem;
+  padding: 2px 10px;
+  border-radius: 2px;
+  margin-top: 8px;
+  font-family: 'Rajdhani', sans-serif;
+  letter-spacing: 0.1em;
+}
+
+/* === USE CASES === */
+.usecase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  margin-top: 40px;
+}
+
+.usecase-card {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 30px 25px;
+  text-align: center;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.usecase-card:hover {
+  border-color: var(--gold);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 40px rgba(240, 179, 35, 0.1);
+}
+
+.usecase-icon {
+  font-size: 2.5rem;
+  margin-bottom: 15px;
+  display: block;
+}
+
+.usecase-card h3 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.9rem;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
+.usecase-card p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.6; }
+
+/* === ARCHITECTURE === */
+.arch-diagram {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 40px;
+  font-family: 'Rajdhani', monospace;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--text-dim);
+  margin-top: 40px;
+  overflow-x: auto;
+  position: relative;
+}
+
+.arch-diagram .highlight { color: var(--gold); font-weight: 600; }
+.arch-diagram .red { color: var(--red); }
+.arch-diagram .blue { color: var(--blue); }
+
+/* === DOWNLOAD === */
+.download-section {
+  text-align: center;
+  padding: 120px 40px;
+  position: relative;
+}
+
+.download-section::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 200px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--red), transparent);
+}
+
+.download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  background: linear-gradient(135deg, var(--red) 0%, #c41e22 100%);
+  color: #fff;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  padding: 22px 50px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+  margin-top: 30px;
+}
+
+.download-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transition: left 0.5s;
+}
+
+.download-btn:hover::before { left: 100%; }
+
+.download-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 40px var(--red-glow);
+}
+
+.download-btn svg { width: 24px; height: 24px; fill: currentColor; }
+
+.download-info {
+  margin-top: 20px;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+/* === SETUP === */
+.setup-code {
+  background: rgba(0,0,0,0.6);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 25px 30px;
+  font-family: 'Rajdhani', 'Courier New', monospace;
+  font-size: 1rem;
+  line-height: 2;
+  color: var(--text);
+  margin-top: 30px;
+  position: relative;
+  overflow-x: auto;
+}
+
+.setup-code .comment { color: #666; }
+.setup-code .cmd { color: var(--gold); }
+.setup-code .prompt { color: var(--red); }
+
+/* === FOOTER === */
+footer {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  border-top: 1px solid rgba(230, 36, 41, 0.1);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 768px) {
+  .what-grid { grid-template-columns: 1fr; }
+  .usecase-grid { grid-template-columns: 1fr; }
+  section { padding: 60px 20px; }
+  .arch-diagram { padding: 20px; font-size: 0.8rem; }
+}
+
+/* === ANIMATIONS === */
+.fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* HUD corners */
+.hud-corner {
+  position: absolute;
+  width: 20px; height: 20px;
+  border-color: var(--red);
+  border-style: solid;
+}
+.hud-corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.hud-corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.hud-corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.hud-corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+</style>
+</head>
+<body>
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="arc-reactor">
+    <div class="arc-core"></div>
+    <div class="arc-ring"></div>
+    <div class="arc-ring"></div>
+    <div class="arc-ring"></div>
+    <div class="arc-ring"></div>
+  </div>
+  <h1 class="hero-title">JAVIS</h1>
+  <p class="hero-subtitle">Autonomous Agent Builder</p>
+  <p class="hero-tagline">
+    あなたの一言から、自律的に動くAIエージェントを<br>設計・生成するメタエージェント
+  </p>
+  <div class="scroll-hint">SCROLL DOWN</div>
+</div>
+
+<!-- ===== WHAT IS JAVIS ===== -->
+<section class="fade-in">
+  <div class="section-label">// SYSTEM OVERVIEW</div>
+  <h2 class="section-title">What is JAVIS?</h2>
+  <p class="section-desc">
+    JAVISは、Claude Code上で動作する「エージェントを作るエージェント」です。<br>
+    要件のヒアリングから設計書の作成、ファイル一式の自動生成まで、<br>
+    エージェント構築のすべてを自律的に実行します。
+  </p>
+
+  <div class="what-grid">
+    <div class="what-card">
+      <h3>01 / ALIGNMENT</h3>
+      <p>曖昧な要件のまま作り始めない。JAVISはまずあなたと徹底的に目線を合わせ、目的・対象・制約を明確にします。</p>
+    </div>
+    <div class="what-card">
+      <h3>02 / ARCHITECTURE</h3>
+      <p>ヒアリング完了後、詳細な設計書（ARCHITECTURE.md）を自動生成。内部のdesign-criticが過剰設計・過少設計を批判的にレビューします。</p>
+    </div>
+    <div class="what-card">
+      <h3>03 / GENERATION</h3>
+      <p>合意された設計書に基づき、CLAUDE.md・Skills・Agents・Settings・Hooks 等のファイル一式を独立ディレクトリに丸ごと生成します。</p>
+    </div>
+    <div class="what-card">
+      <h3>04 / EVOLUTION</h3>
+      <p>生成されたエージェントは最初から「成長する前提」で設計。failure-modes蓄積、知識更新、Auto Memoryの骨格が組み込まれます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="fade-in">
+  <div class="section-label">// OPERATION SEQUENCE</div>
+  <h2 class="section-title">How It Works</h2>
+  <p class="section-desc">
+    /create-agent を実行するだけ。5つのフェーズで完成されたエージェントが生まれます。
+  </p>
+
+  <div class="workflow">
+    <div class="wf-step">
+      <div class="wf-num">01</div>
+      <div class="wf-content">
+        <h3>目線合わせ（Alignment）</h3>
+        <p>JAVISが目的・対象・ユーザー・成功定義・制約を質問。曖昧さがなくなるまで対話を繰り返します。Agent Teamsの要否もここで判断。</p>
+        <span class="wf-tag">HUMAN IN THE LOOP</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">02</div>
+      <div class="wf-content">
+        <h3>設計書生成（Design）</h3>
+        <p>ARCHITECTURE.mdを自動生成。プロジェクト構造、ワークフロー、出力形式、成長メカニズムを網羅した詳細設計書です。</p>
+        <span class="wf-tag">AUTO GENERATED</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">03</div>
+      <div class="wf-content">
+        <h3>設計レビュー（Critique）</h3>
+        <p>design-criticサブエージェントが設計書を批判的にレビュー。過剰設計・コンテキスト重量・実現可能性を検証し、GO / REVISE / REJECT を判定。</p>
+        <span class="wf-tag">VERIFICATION AGENT</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">04</div>
+      <div class="wf-content">
+        <h3>ユーザー合意（Approval）</h3>
+        <p>設計書のサマリーを提示し、あなたの明示的な合意を取得。修正が必要なら設計に戻ります。</p>
+        <span class="wf-tag">HUMAN APPROVAL</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">05</div>
+      <div class="wf-content">
+        <h3>エージェント生成（Deploy）</h3>
+        <p>全ファイルを独立ディレクトリに生成。共通ルール注入、成長機構スタンプ、registryへの登録まで自動完了。</p>
+        <span class="wf-tag">FULLY AUTOMATED</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== USE CASES ===== -->
+<section class="fade-in">
+  <div class="section-label">// DEPLOYMENT SCENARIOS</div>
+  <h2 class="section-title">Use Cases</h2>
+  <p class="section-desc">
+    JAVISが生成するエージェントは、あらゆるClaude Codeワークフローに対応します。
+  </p>
+
+  <div class="usecase-grid">
+    <div class="usecase-card">
+      <span class="usecase-icon">🔍</span>
+      <h3>CODE REVIEW AGENT</h3>
+      <p>PRの変更をセキュリティ・パフォーマンス・テストカバレッジの3軸で並列レビュー。Agent Teamsで複数観点を同時検証。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon">📋</span>
+      <h3>PROJECT AUDIT AGENT</h3>
+      <p>プロジェクトの設定・構造・品質を自動評価し、改善のための具体的な処方箋を出力。Harness Auditorがこの例。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon">📄</span>
+      <h3>DOC GENERATOR AGENT</h3>
+      <p>コードベースを読み取り、APIドキュメント・READMEを自動生成。Writer/Reviewerパターンで品質を担保。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon">🧪</span>
+      <h3>TEST WRITER AGENT</h3>
+      <p>既存コードからテストケースを自動生成。カバレッジを確認しながら不足テストを追加するPipelineパターン。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon">🚀</span>
+      <h3>DEPLOY AGENT</h3>
+      <p>ビルド・テスト・デプロイを安全に自動化。Hooks でガードレールを設定し、問題があれば即座にロールバック。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon">🔄</span>
+      <h3>MIGRATION AGENT</h3>
+      <p>フレームワーク・言語・DB等の移行を段階的に実行。各ステップをAgent Teamsで並列処理し高速化。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ARCHITECTURE ===== -->
+<section class="fade-in">
+  <div class="section-label">// SYSTEM ARCHITECTURE</div>
+  <h2 class="section-title">Architecture</h2>
+  <p class="section-desc">
+    JAVISの内部構造と、生成されるエージェントの構成。
+  </p>
+
+  <div class="arch-diagram">
+    <div class="hud-corner tl"></div>
+    <div class="hud-corner tr"></div>
+    <div class="hud-corner bl"></div>
+    <div class="hud-corner br"></div>
+<pre>
+<span class="highlight">JAVIS/</span>
+<span class="red">├──</span> CLAUDE.md                              <span class="blue">← 地図（60行）</span>
+<span class="red">├──</span> <span class="highlight">.claude/</span>
+<span class="red">│   ├──</span> skills/create-agent/
+<span class="red">│   │   ├──</span> SKILL.md                      <span class="blue">← コアワークフロー（Phase 1-5）</span>
+<span class="red">│   │   └──</span> references/
+<span class="red">│   │       ├──</span> agent-design-patterns.md    <span class="blue">← 6つの設計パターン知識</span>
+<span class="red">│   │       ├──</span> architecture-template.md    <span class="blue">← 設計書テンプレート</span>
+<span class="red">│   │       └──</span> claude-code-features.md     <span class="blue">← 全機能リファレンス（979行）</span>
+<span class="red">│   ├──</span> agents/design-critic.md              <span class="blue">← 設計書レビューエージェント</span>
+<span class="red">│   ├──</span> rules/javis-rules.md                 <span class="blue">← 目線合わせ・生成・登録ルール</span>
+<span class="red">│   └──</span> settings.json
+<span class="red">├──</span> <span class="highlight">registry/</span>REGISTRY.md                    <span class="blue">← 生成済みエージェントカタログ</span>
+<span class="red">└──</span> <span class="highlight">templates/</span>
+    <span class="red">├──</span> common-rules.md                     <span class="blue">← 全エージェント共通ルール</span>
+    <span class="red">└──</span> growth-kit/                         <span class="blue">← 成長機構テンプレート</span>
+        <span class="red">├──</span> failure-modes-template.md
+        <span class="red">└──</span> update-knowledge-template/
+
+        <span class="red">▼</span> <span class="highlight">生成されるエージェント</span> <span class="red">▼</span>
+
+<span class="highlight">{agent-name}/</span>
+<span class="red">├──</span> CLAUDE.md                              <span class="blue">← 地図（100行以下）</span>
+<span class="red">├──</span> ARCHITECTURE.md                        <span class="blue">← JAVISが生成した設計書</span>
+<span class="red">├──</span> .claude/skills/                        <span class="blue">← ワークフロー + 知識ベース</span>
+<span class="red">├──</span> .claude/agents/                        <span class="blue">← サブエージェント群</span>
+<span class="red">├──</span> .claude/rules/common-rules.md          <span class="blue">← JAVISから注入された共通ルール</span>
+<span class="red">├──</span> .claude/settings.json                  <span class="blue">← 権限 + Agent Teams設定</span>
+<span class="red">└──</span> failure-modes.md                       <span class="blue">← 成長機構（運用で蓄積）</span>
+</pre>
+  </div>
+</section>
+
+<!-- ===== DOWNLOAD ===== -->
+<section class="download-section fade-in">
+  <div class="section-label">// INITIALIZE</div>
+  <h2 class="section-title">Get JAVIS</h2>
+  <p class="section-desc" style="margin: 0 auto 20px;">
+    ダウンロードして展開するだけ。Claude Code がインストールされていれば即座に起動できます。
+  </p>
+
+  <a href="javis.zip" download class="download-btn">
+    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+    DOWNLOAD JAVIS
+  </a>
+  <p class="download-info">javis.zip — Claude Code Agent Builder</p>
+
+  <div class="setup-code" style="max-width: 600px; margin: 40px auto 0; text-align: left;">
+    <span class="comment"># 1. 展開して移動</span><br>
+    <span class="cmd">unzip javis.zip -d ~/Desktop/</span><br>
+    <span class="cmd">cd ~/Desktop/javis</span><br><br>
+    <span class="comment"># 2. Claude Code を起動</span><br>
+    <span class="cmd">claude</span><br><br>
+    <span class="comment"># 3. Computer Use を有効化（初回のみ）</span><br>
+    <span class="prompt">/mcp</span> <span class="comment">→ computer-use → Enable</span><br><br>
+    <span class="comment"># 4. エージェント作成を開始</span><br>
+    <span class="prompt">/create-agent</span>
+  </div>
+</section>
+
+<!-- ===== DESIGN PATTERNS ===== -->
+<section class="fade-in">
+  <div class="section-label">// KNOWLEDGE BASE</div>
+  <h2 class="section-title">Design Patterns</h2>
+  <p class="section-desc">
+    JAVISはプロジェクトの要件に応じて最適な設計パターンを自動選択します。
+  </p>
+
+  <div class="usecase-grid">
+    <div class="usecase-card">
+      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 1</span>
+      <h3>SINGLE SKILL</h3>
+      <p>反復的な単一タスク向け。Skill 1つで完結するシンプルな構成。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 2</span>
+      <h3>MULTI SKILL</h3>
+      <p>複数の独立したワークフローを持つプロジェクト向け。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 3</span>
+      <h3>WRITER / REVIEWER</h3>
+      <p>自己評価バイアスを排除。生成と検証を独立エージェントに分離。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 4</span>
+      <h3>PIPELINE</h3>
+      <p>計画→実行→検証の段階的処理。各フェーズが専門エージェント。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 5</span>
+      <h3>FAN-OUT</h3>
+      <p>複数の観点から並列分析→統合。Harness Auditor がこの型。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 6</span>
+      <h3>AGENT TEAMS</h3>
+      <p>共有タスクリスト + ピアメッセージング。ワーカー間の議論が必要な場合。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <p style="font-family: 'Orbitron', sans-serif; color: var(--red); margin-bottom: 8px;">JAVIS SYSTEM v1.0</p>
+  <p>Built with Claude Code — Powered by Anthropic</p>
+</footer>
+
+<script>
+// Intersection Observer for fade-in animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
