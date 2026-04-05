@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JAVIS — AI Agent Builder</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<title>JAVIS v2.0 — AI Agent Builder & Orchestrator</title>
+<meta name="description" content="Claude Code 上で動く「エージェントを作るエージェント」+ 複数エージェントを peers-mcp 経由で指揮する司令塔。">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root {
   --red: #e62429;
@@ -18,6 +19,7 @@
   --text: #e8e8e8;
   --text-dim: #888;
   --blue: #4fc3f7;
+  --green: #66bb6a;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -45,6 +47,22 @@ body::after {
   z-index: 9999;
 }
 
+/* === VERSION BADGE === */
+.version-badge {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  color: var(--gold);
+  background: rgba(0,0,0,0.7);
+  border: 1px solid var(--gold);
+  padding: 6px 14px;
+  letter-spacing: 0.2em;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+
 /* === HERO === */
 .hero {
   min-height: 100vh;
@@ -54,6 +72,7 @@ body::after {
   justify-content: center;
   position: relative;
   overflow: hidden;
+  padding: 0 20px;
 }
 
 .hero-bg {
@@ -121,23 +140,42 @@ body::after {
 
 .hero-subtitle {
   font-family: 'Rajdhani', sans-serif;
-  font-size: clamp(1rem, 2.5vw, 1.6rem);
+  font-size: clamp(0.9rem, 2.5vw, 1.6rem);
   font-weight: 300;
-  letter-spacing: 0.5em;
+  letter-spacing: 0.35em;
   color: var(--text-dim);
   margin-top: 10px;
   text-transform: uppercase;
+  text-align: center;
 }
 
 .hero-tagline {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   color: var(--gold);
   margin-top: 30px;
   font-weight: 500;
-  max-width: 600px;
+  max-width: 680px;
   text-align: center;
   line-height: 1.8;
 }
+
+.hero-meta {
+  margin-top: 40px;
+  display: flex;
+  gap: 30px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hero-meta-item {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hero-meta-item strong { color: var(--gold); }
 
 .scroll-hint {
   position: absolute;
@@ -181,36 +219,18 @@ section {
 }
 
 .section-desc {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   color: var(--text-dim);
   line-height: 1.8;
-  max-width: 700px;
+  max-width: 720px;
   margin-bottom: 50px;
 }
 
-/* === HUD PANEL === */
-.hud-panel {
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  padding: 30px;
-  position: relative;
-  backdrop-filter: blur(10px);
-}
-
-.hud-panel::before {
-  content: '';
-  position: absolute;
-  top: -1px; left: 20px;
-  width: 60px; height: 3px;
-  background: var(--red);
-}
-
-/* === WHAT IS JAVIS === */
+/* === WHAT GRID === */
 .what-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
   margin-top: 40px;
 }
 
@@ -218,7 +238,7 @@ section {
   background: var(--panel);
   border: 1px solid var(--panel-border);
   border-radius: 4px;
-  padding: 35px;
+  padding: 30px;
   transition: all 0.3s;
   position: relative;
   overflow: hidden;
@@ -239,12 +259,98 @@ section {
 
 .what-card h3 {
   font-family: 'Orbitron', sans-serif;
-  font-size: 1.1rem;
+  font-size: 1rem;
   color: var(--gold);
   margin-bottom: 12px;
 }
 
-.what-card p { color: var(--text-dim); line-height: 1.7; font-size: 0.95rem; }
+.what-card p { color: var(--text-dim); line-height: 1.7; font-size: 0.9rem; }
+
+/* === DUAL MODE === */
+.dual-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  margin-top: 40px;
+}
+
+.mode-panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 40px;
+  position: relative;
+}
+
+.mode-panel.orchestrator {
+  border-color: rgba(240, 179, 35, 0.4);
+  background: rgba(240, 179, 35, 0.04);
+}
+
+.mode-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: 30px;
+  width: 80px; height: 3px;
+  background: var(--red);
+}
+
+.mode-panel.orchestrator::before { background: var(--gold); }
+
+.mode-badge {
+  display: inline-block;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  color: var(--red);
+  background: rgba(230, 36, 41, 0.1);
+  padding: 4px 12px;
+  margin-bottom: 15px;
+}
+
+.mode-panel.orchestrator .mode-badge {
+  color: var(--gold);
+  background: rgba(240, 179, 35, 0.1);
+}
+
+.mode-panel h3 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.3rem;
+  color: var(--text);
+  margin-bottom: 15px;
+}
+
+.mode-panel p {
+  color: var(--text-dim);
+  line-height: 1.8;
+  font-size: 0.95rem;
+  margin-bottom: 20px;
+}
+
+.mode-cmd-list {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+}
+
+.mode-cmd-list li {
+  padding: 8px 0;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  border-bottom: 1px solid rgba(230, 36, 41, 0.08);
+}
+
+.mode-cmd-list li strong {
+  color: var(--gold);
+  margin-right: 10px;
+}
+
+.mode-cmd-list li span {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-family: 'Noto Sans JP', sans-serif;
+}
 
 /* === WORKFLOW === */
 .workflow {
@@ -268,7 +374,7 @@ section {
   display: flex;
   align-items: flex-start;
   gap: 30px;
-  padding: 25px 0;
+  padding: 22px 0;
   position: relative;
 }
 
@@ -281,7 +387,7 @@ section {
   align-items: center;
   justify-content: center;
   font-family: 'Orbitron', sans-serif;
-  font-size: 1.2rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--gold);
   background: var(--darker);
@@ -297,23 +403,296 @@ section {
 
 .wf-content h3 {
   font-family: 'Orbitron', sans-serif;
-  font-size: 1.05rem;
+  font-size: 1rem;
   color: var(--text);
   margin-bottom: 8px;
 }
 
-.wf-content p { color: var(--text-dim); line-height: 1.7; font-size: 0.95rem; }
+.wf-content p { color: var(--text-dim); line-height: 1.7; font-size: 0.92rem; }
 
 .wf-tag {
   display: inline-block;
   background: rgba(240, 179, 35, 0.15);
   color: var(--gold);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   padding: 2px 10px;
   border-radius: 2px;
   margin-top: 8px;
+  margin-right: 6px;
   font-family: 'Rajdhani', sans-serif;
   letter-spacing: 0.1em;
+}
+
+.wf-tag.blue { background: rgba(79, 195, 247, 0.15); color: var(--blue); }
+.wf-tag.green { background: rgba(102, 187, 106, 0.15); color: var(--green); }
+
+/* === PEER GRID === */
+.peer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.peer-category {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 25px 20px;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.peer-category.managed-active { border-color: var(--green); }
+.peer-category.managed-dormant { border-color: var(--gold); }
+.peer-category.orphan { border-color: var(--red); }
+.peer-category.external { border-color: rgba(136,136,136,0.3); opacity: 0.75; }
+
+.peer-category h4 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  margin-bottom: 10px;
+}
+
+.peer-category.managed-active h4 { color: var(--green); }
+.peer-category.managed-dormant h4 { color: var(--gold); }
+.peer-category.orphan h4 { color: var(--red); }
+.peer-category.external h4 { color: var(--text-dim); }
+
+.peer-category p {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.peer-category .status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-bottom: 10px;
+}
+
+.peer-category.managed-active .status-dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.peer-category.managed-dormant .status-dot { background: var(--gold); }
+.peer-category.orphan .status-dot { background: var(--red); }
+.peer-category.external .status-dot { background: var(--text-dim); }
+
+/* === SKILL TABLE === */
+.skill-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 40px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.92rem;
+  background: rgba(0,0,0,0.2);
+}
+
+.skill-table th {
+  background: var(--panel);
+  color: var(--gold);
+  text-align: left;
+  padding: 14px 16px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  border-bottom: 2px solid var(--red);
+  text-transform: uppercase;
+}
+
+.skill-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(230, 36, 41, 0.08);
+  color: var(--text-dim);
+  vertical-align: top;
+}
+
+.skill-table tr:hover td { background: rgba(230, 36, 41, 0.03); }
+
+.skill-table .skill-trigger {
+  color: var(--gold);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.skill-table .skill-desc { font-size: 0.88rem; line-height: 1.6; }
+
+.skill-table .skill-phase {
+  display: inline-block;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.6rem;
+  padding: 2px 8px;
+  background: rgba(79, 195, 247, 0.1);
+  color: var(--blue);
+  border: 1px solid rgba(79, 195, 247, 0.2);
+  letter-spacing: 0.1em;
+}
+
+/* === SUBAGENT GRID === */
+.subagent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 25px;
+  margin-top: 40px;
+}
+
+.subagent-card {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 30px;
+  position: relative;
+}
+
+.subagent-card .model-badge {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: var(--red);
+  color: #fff;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.62rem;
+  padding: 4px 10px;
+  border-radius: 2px;
+  letter-spacing: 0.15em;
+}
+
+.subagent-card .model-badge.opus {
+  background: var(--gold);
+  color: var(--darker);
+}
+
+.subagent-card h4 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1rem;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.subagent-card .subagent-role {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 15px;
+}
+
+.subagent-card p {
+  color: var(--text-dim);
+  line-height: 1.7;
+  font-size: 0.9rem;
+}
+
+.subagent-card .subagent-tools {
+  margin-top: 15px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--blue);
+}
+
+/* === ARCHITECTURE === */
+.arch-diagram {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 40px;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 0.85rem;
+  line-height: 1.8;
+  color: var(--text-dim);
+  margin-top: 40px;
+  overflow-x: auto;
+  position: relative;
+}
+
+.arch-diagram .highlight { color: var(--gold); font-weight: 600; }
+.arch-diagram .red { color: var(--red); }
+.arch-diagram .blue { color: var(--blue); }
+.arch-diagram .new { color: var(--green); font-weight: 600; }
+
+/* === ADR GRID === */
+.adr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+  margin-top: 40px;
+}
+
+.adr-card {
+  background: var(--panel);
+  border-left: 3px solid var(--gold);
+  padding: 22px 28px;
+}
+
+.adr-card h4 {
+  color: var(--gold);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.8rem;
+  margin-bottom: 10px;
+  letter-spacing: 0.12em;
+}
+
+.adr-card h5 {
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1rem;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.adr-card p {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+/* === SECURITY GRID === */
+.security-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+  margin-top: 40px;
+}
+
+.security-block {
+  background: rgba(230, 36, 41, 0.04);
+  border-left: 3px solid var(--red);
+  padding: 25px 30px;
+}
+
+.security-block h4 {
+  color: var(--red);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.78rem;
+  margin-bottom: 15px;
+  letter-spacing: 0.15em;
+}
+
+.security-block code {
+  background: rgba(0,0,0,0.5);
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 0.8rem;
+  color: var(--gold);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.security-block ul {
+  color: var(--text-dim);
+  font-size: 0.87rem;
+  line-height: 1.8;
+  padding-left: 18px;
+}
+
+.security-block p {
+  color: var(--text-dim);
+  line-height: 1.7;
+  font-size: 0.88rem;
+  margin-bottom: 10px;
 }
 
 /* === USE CASES === */
@@ -328,7 +707,7 @@ section {
   background: var(--panel);
   border: 1px solid var(--panel-border);
   border-radius: 4px;
-  padding: 30px 25px;
+  padding: 28px 22px;
   text-align: center;
   transition: all 0.3s;
   position: relative;
@@ -341,38 +720,98 @@ section {
 }
 
 .usecase-icon {
-  font-size: 2.5rem;
+  font-size: 2.2rem;
   margin-bottom: 15px;
   display: block;
 }
 
 .usecase-card h3 {
   font-family: 'Orbitron', sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   color: var(--gold);
   margin-bottom: 10px;
+  letter-spacing: 0.1em;
 }
 
-.usecase-card p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.6; }
+.usecase-card p { color: var(--text-dim); font-size: 0.85rem; line-height: 1.6; }
 
-/* === ARCHITECTURE === */
-.arch-diagram {
-  background: rgba(0,0,0,0.4);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  padding: 40px;
-  font-family: 'Rajdhani', monospace;
-  font-size: 0.95rem;
-  line-height: 1.8;
-  color: var(--text-dim);
+/* === SETUP PHASES === */
+.setup-phases {
+  list-style: none;
+  padding: 0;
   margin-top: 40px;
-  overflow-x: auto;
-  position: relative;
+  counter-reset: phase-num;
 }
 
-.arch-diagram .highlight { color: var(--gold); font-weight: 600; }
-.arch-diagram .red { color: var(--red); }
-.arch-diagram .blue { color: var(--blue); }
+.setup-phases > li {
+  counter-increment: phase-num;
+  position: relative;
+  padding: 28px 0 28px 100px;
+  border-bottom: 1px solid rgba(230, 36, 41, 0.1);
+}
+
+.setup-phases > li::before {
+  content: "P" counter(phase-num, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 28px;
+  width: 70px;
+  padding: 6px 0;
+  background: var(--red);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  border-radius: 2px;
+}
+
+.setup-phases h4 {
+  color: var(--gold);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1.15rem;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.setup-phases p {
+  color: var(--text-dim);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.setup-code {
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(230, 36, 41, 0.15);
+  border-radius: 3px;
+  padding: 15px 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  line-height: 1.8;
+  color: var(--text);
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+.setup-code .comment { color: #555; }
+.setup-code .cmd { color: var(--gold); }
+.setup-code .prompt { color: var(--red); }
+.setup-code .var { color: var(--blue); }
+
+.setup-note {
+  background: rgba(240, 179, 35, 0.06);
+  border-left: 3px solid var(--gold);
+  padding: 12px 18px;
+  margin-top: 15px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+.setup-note strong { color: var(--gold); }
 
 /* === DOWNLOAD === */
 .download-section {
@@ -397,7 +836,7 @@ section {
   background: linear-gradient(135deg, var(--red) 0%, #c41e22 100%);
   color: #fff;
   font-family: 'Orbitron', sans-serif;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: 0.15em;
   padding: 22px 50px;
@@ -435,40 +874,115 @@ section {
   font-size: 0.9rem;
 }
 
-/* === SETUP === */
-.setup-code {
-  background: rgba(0,0,0,0.6);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  padding: 25px 30px;
-  font-family: 'Rajdhani', 'Courier New', monospace;
-  font-size: 1rem;
-  line-height: 2;
-  color: var(--text);
-  margin-top: 30px;
-  position: relative;
-  overflow-x: auto;
+/* === FAQ === */
+.faq-list { margin-top: 40px; }
+
+.faq-item {
+  border-bottom: 1px solid rgba(230, 36, 41, 0.12);
+  padding: 22px 0;
 }
 
-.setup-code .comment { color: #666; }
-.setup-code .cmd { color: var(--gold); }
-.setup-code .prompt { color: var(--red); }
+.faq-item h4 {
+  color: var(--gold);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1.08rem;
+  margin-bottom: 12px;
+  position: relative;
+  padding-left: 30px;
+  font-weight: 600;
+}
+
+.faq-item h4::before {
+  content: "Q";
+  position: absolute;
+  left: 0;
+  color: var(--red);
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 0.9rem;
+  background: rgba(230, 36, 41, 0.12);
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  top: 2px;
+}
+
+.faq-item p {
+  color: var(--text-dim);
+  line-height: 1.8;
+  font-size: 0.92rem;
+  padding-left: 30px;
+}
+
+.faq-item p code {
+  background: rgba(0,0,0,0.4);
+  color: var(--blue);
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+}
 
 /* === FOOTER === */
 footer {
   text-align: center;
-  padding: 40px;
+  padding: 60px 40px;
   color: var(--text-dim);
   font-size: 0.8rem;
   border-top: 1px solid rgba(230, 36, 41, 0.1);
+  position: relative;
 }
 
+footer::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 120px; height: 1px;
+  background: var(--red);
+}
+
+footer .footer-links {
+  margin-top: 15px;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+footer .footer-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+footer .footer-links a:hover { color: var(--gold); }
+
 /* === RESPONSIVE === */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+  .what-grid { grid-template-columns: 1fr 1fr; }
+  .dual-mode { grid-template-columns: 1fr; }
+  .peer-grid { grid-template-columns: 1fr 1fr; }
+  .adr-grid { grid-template-columns: 1fr; }
+  .subagent-grid { grid-template-columns: 1fr; }
+  .security-grid { grid-template-columns: 1fr; }
+  .usecase-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
   .what-grid { grid-template-columns: 1fr; }
+  .peer-grid { grid-template-columns: 1fr; }
   .usecase-grid { grid-template-columns: 1fr; }
   section { padding: 60px 20px; }
-  .arch-diagram { padding: 20px; font-size: 0.8rem; }
+  .arch-diagram { padding: 20px; font-size: 0.72rem; }
+  .skill-table { font-size: 0.78rem; }
+  .skill-table th, .skill-table td { padding: 10px 8px; }
+  .setup-phases > li { padding-left: 0; padding-top: 60px; }
+  .setup-phases > li::before { top: 20px; }
+  .version-badge { top: 10px; right: 10px; font-size: 0.6rem; padding: 4px 10px; }
 }
 
 /* === ANIMATIONS === */
@@ -498,6 +1012,9 @@ footer {
 </head>
 <body>
 
+<!-- ===== VERSION BADGE ===== -->
+<div class="version-badge">v2.0 ORCHESTRATOR</div>
+
 <!-- ===== HERO ===== -->
 <div class="hero">
   <div class="hero-bg"></div>
@@ -509,49 +1026,103 @@ footer {
     <div class="arc-ring"></div>
   </div>
   <h1 class="hero-title">JAVIS</h1>
-  <p class="hero-subtitle">Autonomous Agent Builder</p>
+  <p class="hero-subtitle">Autonomous Agent Builder &amp; Orchestrator</p>
   <p class="hero-tagline">
-    あなたの一言から、自律的に動くAIエージェントを<br>設計・生成するメタエージェント
+    要件からエージェントを設計・生成し、<br>claude-peers-mcp 経由で複数エージェントを司令塔として指揮する
   </p>
+  <div class="hero-meta">
+    <div class="hero-meta-item"><strong>BUILDER</strong> — /create-agent</div>
+    <div class="hero-meta-item"><strong>ORCHESTRATOR</strong> — /orchestrate</div>
+    <div class="hero-meta-item"><strong>v2.0</strong> — 2026-04-05</div>
+  </div>
   <div class="scroll-hint">SCROLL DOWN</div>
 </div>
 
 <!-- ===== WHAT IS JAVIS ===== -->
 <section class="fade-in">
   <div class="section-label">// SYSTEM OVERVIEW</div>
-  <h2 class="section-title">What is JAVIS?</h2>
+  <h2 class="section-title">What is JAVIS v2.0?</h2>
   <p class="section-desc">
-    JAVISは、Claude Code上で動作する「エージェントを作るエージェント」です。<br>
-    要件のヒアリングから設計書の作成、ファイル一式の自動生成まで、<br>
-    エージェント構築のすべてを自律的に実行します。
+    JAVISは、Claude Code上で動作する「エージェントを作るエージェント」+「複数の独立エージェントを指揮する司令塔」。
+    builder（生成）と orchestrator（指揮）の 2 役を持つメタエージェントです。
+    v2.0 では claude-peers-mcp を統合し、別ターミナルで独立動作する複数の peer を Hub-and-spoke で束ねる能力を獲得しました。
   </p>
 
   <div class="what-grid">
     <div class="what-card">
       <h3>01 / ALIGNMENT</h3>
-      <p>曖昧な要件のまま作り始めない。JAVISはまずあなたと徹底的に目線を合わせ、目的・対象・制約を明確にします。</p>
+      <p>曖昧な要件のまま作らない。徹底的な目線合わせで目的・対象・制約・成功定義を明確化します。</p>
     </div>
     <div class="what-card">
-      <h3>02 / ARCHITECTURE</h3>
-      <p>ヒアリング完了後、詳細な設計書（ARCHITECTURE.md）を自動生成。内部のdesign-criticが過剰設計・過少設計を批判的にレビューします。</p>
+      <h3>02 / DESIGN</h3>
+      <p>ARCHITECTURE.md を自動生成。design-critic が過剰/過少設計・コンテキスト重量・実現可能性を批判的にレビュー。</p>
     </div>
     <div class="what-card">
-      <h3>03 / GENERATION</h3>
-      <p>合意された設計書に基づき、CLAUDE.md・Skills・Agents・Settings・Hooks 等のファイル一式を独立ディレクトリに丸ごと生成します。</p>
+      <h3>03 / GENERATE</h3>
+      <p>合意された設計書に基づき、CLAUDE.md・Skills・Agents・Rules・Settings 一式を独立ディレクトリに生成します。</p>
     </div>
     <div class="what-card">
-      <h3>04 / EVOLUTION</h3>
-      <p>生成されたエージェントは最初から「成長する前提」で設計。failure-modes蓄積、知識更新、Auto Memoryの骨格が組み込まれます。</p>
+      <h3>04 / REVIEW</h3>
+      <p>生成後は generation-critic が Phase 4.5 で設計書と実ファイルを照合。未実装項目・品質不備・共通ルール注入漏れを検出。</p>
+    </div>
+    <div class="what-card">
+      <h3>05 / ORCHESTRATE</h3>
+      <p>生成済み peer を claude-peers-mcp 経由で指揮。/delegate, /broadcast, /orchestrate で意図ベースのタスク分配。</p>
+    </div>
+    <div class="what-card">
+      <h3>06 / EVOLVE</h3>
+      <p>failure-modes 蓄積、/update-knowledge、Auto Memory、registry 運用で「成長する前提」の設計。</p>
     </div>
   </div>
 </section>
 
-<!-- ===== HOW IT WORKS ===== -->
+<!-- ===== DUAL MODE ===== -->
 <section class="fade-in">
-  <div class="section-label">// OPERATION SEQUENCE</div>
-  <h2 class="section-title">How It Works</h2>
+  <div class="section-label">// OPERATION MODES</div>
+  <h2 class="section-title">Dual Mode Architecture</h2>
   <p class="section-desc">
-    /create-agent を実行するだけ。5つのフェーズで完成されたエージェントが生まれます。
+    JAVIS は 1 つの Claude Code セッション内で 2 つの役割を切り替えます。
+    Builder モードで新エージェントを産み、Orchestrator モードで生まれたエージェント群を指揮します。
+  </p>
+
+  <div class="dual-mode">
+    <div class="mode-panel">
+      <span class="mode-badge">MODE 01</span>
+      <h3>Builder Mode</h3>
+      <p>
+        要件のヒアリングから設計書、生成、登録までを自動実行。design-critic と generation-critic の
+        2 段レビューで品質を担保します。
+      </p>
+      <ul class="mode-cmd-list">
+        <li><strong>/create-agent</strong> <span>新エージェント設計・生成</span></li>
+        <li><strong>/update-knowledge</strong> <span>JAVIS 本体の references/ 更新</span></li>
+      </ul>
+    </div>
+    <div class="mode-panel orchestrator">
+      <span class="mode-badge">MODE 02</span>
+      <h3>Orchestrator Mode</h3>
+      <p>
+        生成済み peer を claude-peers-mcp 経由で指揮。Hub-and-spoke で JAVIS が
+        司令塔となり、task-decomposer と result-synthesizer が内部品質ゲートを担います。
+      </p>
+      <ul class="mode-cmd-list">
+        <li><strong>/peer-status</strong> <span>peer pool 確認</span></li>
+        <li><strong>/delegate</strong> <span>単一 peer 委任</span></li>
+        <li><strong>/broadcast</strong> <span>managed 並列問い合わせ</span></li>
+        <li><strong>/orchestrate</strong> <span>高次司令塔（タスク分解→統合）</span></li>
+        <li><strong>/list-agents</strong> <span>registry ↔ peer 同期状況</span></li>
+        <li><strong>/wake-agent</strong> <span>dormant peer の起動コマンド案内</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== BUILDER WORKFLOW ===== -->
+<section class="fade-in">
+  <div class="section-label">// BUILDER WORKFLOW</div>
+  <h2 class="section-title">How It Builds</h2>
+  <p class="section-desc">
+    <code style="color:var(--gold);">/create-agent</code> を実行するだけ。6 フェーズ（+ Phase 4.5 レビュー）で完成されたエージェントが生まれます。
   </p>
 
   <div class="workflow">
@@ -559,7 +1130,7 @@ footer {
       <div class="wf-num">01</div>
       <div class="wf-content">
         <h3>目線合わせ（Alignment）</h3>
-        <p>JAVISが目的・対象・ユーザー・成功定義・制約を質問。曖昧さがなくなるまで対話を繰り返します。Agent Teamsの要否もここで判断。</p>
+        <p>目的・対象・ユーザー像・成功定義・制約・Agent Teams 要否・peer 化の必要性を質問。曖昧さがなくなるまで対話を繰り返します。</p>
         <span class="wf-tag">HUMAN IN THE LOOP</span>
       </div>
     </div>
@@ -567,15 +1138,15 @@ footer {
       <div class="wf-num">02</div>
       <div class="wf-content">
         <h3>設計書生成（Design）</h3>
-        <p>ARCHITECTURE.mdを自動生成。プロジェクト構造、ワークフロー、出力形式、成長メカニズムを網羅した詳細設計書です。</p>
+        <p>ARCHITECTURE.md を自動生成。プロジェクト構造、ワークフロー、出力形式、成長機構を網羅した詳細設計書。</p>
         <span class="wf-tag">AUTO GENERATED</span>
       </div>
     </div>
     <div class="wf-step">
       <div class="wf-num">03</div>
       <div class="wf-content">
-        <h3>設計レビュー（Critique）</h3>
-        <p>design-criticサブエージェントが設計書を批判的にレビュー。過剰設計・コンテキスト重量・実現可能性を検証し、GO / REVISE / REJECT を判定。</p>
+        <h3>設計レビュー（Design Critique）</h3>
+        <p>design-critic サブエージェントが過剰/過少設計・コンテキスト重量・実現可能性・Agent Teams 妥当性を検証。GO / REVISE / REJECT を判定。</p>
         <span class="wf-tag">VERIFICATION AGENT</span>
       </div>
     </div>
@@ -583,7 +1154,7 @@ footer {
       <div class="wf-num">04</div>
       <div class="wf-content">
         <h3>ユーザー合意（Approval）</h3>
-        <p>設計書のサマリーを提示し、あなたの明示的な合意を取得。修正が必要なら設計に戻ります。</p>
+        <p>設計書サマリーを提示し、明示的合意を取得。修正が必要なら設計に戻る反復。</p>
         <span class="wf-tag">HUMAN APPROVAL</span>
       </div>
     </div>
@@ -591,9 +1162,421 @@ footer {
       <div class="wf-num">05</div>
       <div class="wf-content">
         <h3>エージェント生成（Deploy）</h3>
-        <p>全ファイルを独立ディレクトリに生成。共通ルール注入、成長機構スタンプ、registryへの登録まで自動完了。</p>
+        <p>全ファイルを独立ディレクトリに生成。common-rules 注入、成長機構スタンプ、peer 化設定まで自動。</p>
         <span class="wf-tag">FULLY AUTOMATED</span>
       </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">4.5</div>
+      <div class="wf-content">
+        <h3>生成物レビュー（Generation Critique）<span style="color:var(--gold); font-size:0.75rem;">★ v2.0 新設</span></h3>
+        <p>generation-critic サブエージェントが ARCHITECTURE.md と実ファイルを 1 対 1 で照合。未実装項目・frontmatter 欠損・common-rules 注入ミスを検出。REWRITE なら Phase 5 に戻る。</p>
+        <span class="wf-tag blue">WRITER / REVIEWER</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">06</div>
+      <div class="wf-content">
+        <h3>登録（Registry）</h3>
+        <p>registry/REGISTRY.md に peer_alias、startup_cmd、role、status=dormant を追加。以降 /list-agents と /wake-agent の対象に。</p>
+        <span class="wf-tag green">PEER MANIFEST</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ORCHESTRATOR WORKFLOW ===== -->
+<section class="fade-in">
+  <div class="section-label">// ORCHESTRATOR WORKFLOW</div>
+  <h2 class="section-title">How It Orchestrates</h2>
+  <p class="section-desc">
+    <code style="color:var(--gold);">/orchestrate &lt;goal&gt;</code> が司令塔モードの本丸。抽象ゴールを受け取り、
+    task-decomposer で分解、各サブタスクを peer に delegate し、result-synthesizer で統合します。
+  </p>
+
+  <div class="workflow">
+    <div class="wf-step">
+      <div class="wf-num">01</div>
+      <div class="wf-content">
+        <h3>Peer Pool 確認</h3>
+        <p>内部で /peer-status を呼び、managed-active な peer を把握。0 件なら中断し /wake-agent を案内。</p>
+        <span class="wf-tag">MCP: list_peers</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">02</div>
+      <div class="wf-content">
+        <h3>タスク分解（Decompose）</h3>
+        <p>task-decomposer subagent (opus) が fresh context でゴールを 2-6 個のサブタスクに分解。各サブタスクに peer・依存関係・Why ベースの intent を付与。</p>
+        <span class="wf-tag blue">SUBAGENT: opus</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">03</div>
+      <div class="wf-content">
+        <h3>ユーザー合意（Plan Approval）</h3>
+        <p>分解計画をテーブル表示。ユーザーの yes / revise / cancel を待つ。外部 peer を動かす前に必ず人間の目を通す。</p>
+        <span class="wf-tag">HUMAN APPROVAL</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">04</div>
+      <div class="wf-content">
+        <h3>並列 Delegate（Execute）</h3>
+        <p>依存グラフに従って /delegate を実行。独立タスクは最大 5 並列。30 秒タイムアウト、retry/fallback は JAVIS が判断。</p>
+        <span class="wf-tag">MCP: send_message</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">05</div>
+      <div class="wf-content">
+        <h3>結果統合（Synthesize）</h3>
+        <p>result-synthesizer subagent (opus) が各 peer の応答を再構築。ゴール視点で再編集、出典明示、矛盾・欠損の評価。</p>
+        <span class="wf-tag blue">SUBAGENT: opus</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">06</div>
+      <div class="wf-content">
+        <h3>最終報告（Report）</h3>
+        <p>Executive Summary + 主な発見 + 出典 + 矛盾点 + 欠損影響 + 達成度判定を統合レポートとして提示。</p>
+        <span class="wf-tag green">COMPLETE / PARTIAL / INSUFFICIENT</span>
+      </div>
+    </div>
+    <div class="wf-step">
+      <div class="wf-num">07</div>
+      <div class="wf-content">
+        <h3>学習記録（Learn）</h3>
+        <p>failure があれば failure-modes.md の FM-ORC に追記。全送受信は audits/javis/{date}/orchestration.log に永続化。</p>
+        <span class="wf-tag green">GROWTH MECHANISM</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PEER MANAGEMENT ===== -->
+<section class="fade-in">
+  <div class="section-label">// PEER CLASSIFICATION</div>
+  <h2 class="section-title">Peer Management</h2>
+  <p class="section-desc">
+    claude-peers-mcp は machine 上で起動している全 Claude Code セッションを peer として認識します。
+    JAVIS は summary の <code style="color:var(--gold);">[javis-managed]</code> prefix と registry の
+    peer_alias の二重管理で、自身の管理下と無関係セッションを厳密に区別します。
+  </p>
+
+  <div class="peer-grid">
+    <div class="peer-category managed-active">
+      <div class="status-dot"></div>
+      <h4>MANAGED ACTIVE</h4>
+      <p>registry に登録済み、かつ現在起動中。/delegate、/broadcast、/orchestrate の対象。</p>
+    </div>
+    <div class="peer-category managed-dormant">
+      <div class="status-dot"></div>
+      <h4>MANAGED DORMANT</h4>
+      <p>registry に登録済みだが未起動。/wake-agent で起動コマンドを取得し、別ターミナルで手動起動。</p>
+    </div>
+    <div class="peer-category orphan">
+      <div class="status-dot"></div>
+      <h4>ORPHAN</h4>
+      <p>[javis-managed] prefix を持つが registry 未登録。要調査（不整合の兆候）。</p>
+    </div>
+    <div class="peer-category external">
+      <div class="status-dot"></div>
+      <h4>EXTERNAL</h4>
+      <p>無関係な別プロジェクトの Claude。自動通信対象から除外。prompt injection 防御で untrusted 扱い。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SKILL REFERENCE ===== -->
+<section class="fade-in">
+  <div class="section-label">// SKILL REFERENCE</div>
+  <h2 class="section-title">All Skills</h2>
+  <p class="section-desc">
+    JAVIS v2.0 には 9 つの Skill が組み込まれています。すべて <code style="color:var(--gold);">disable-model-invocation: true</code>
+    + <code style="color:var(--gold);">user-invocable: true</code> で、ユーザーが明示的にスラッシュコマンドで呼びます。
+  </p>
+
+  <table class="skill-table">
+    <thead>
+      <tr>
+        <th style="width: 200px;">Trigger</th>
+        <th>Role</th>
+        <th style="width: 140px;">Mode</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="skill-trigger">/create-agent</td>
+        <td class="skill-desc">要件深掘り → 設計書 → design-critic → 生成 → generation-critic → registry 追記。Builder の本丸。</td>
+        <td><span class="skill-phase">BUILDER</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/update-knowledge</td>
+        <td class="skill-desc">JAVIS 自身の references/ (claude-code-features.md 他 3 ファイル) を最新情報で更新。templates/ との同期も判定。</td>
+        <td><span class="skill-phase">BUILDER</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/peer-status</td>
+        <td class="skill-desc">list_peers + registry 突き合わせで 4 カテゴリ（managed-active / dormant / orphan / external）に分類表示。起動時に必ず最初に呼ぶ。</td>
+        <td><span class="skill-phase">ORCHESTRATOR</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/peer-resolve</td>
+        <td class="skill-desc">peer_alias → 現在の peer_id を動的解決する内部ヘルパー。/delegate、/broadcast、/orchestrate が内部で呼ぶ。</td>
+        <td><span class="skill-phase">ORCHESTRATOR</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/delegate &lt;alias&gt; &lt;task&gt;</td>
+        <td class="skill-desc">単一 peer に 1 タスクを意図ベースで委任。30 秒タイムアウト、managed チェック、全送受信を audit.log 記録。</td>
+        <td><span class="skill-phase">ORCHESTRATOR</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/broadcast &lt;question&gt;</td>
+        <td class="skill-desc">[javis-managed] prefix で filter した managed peer 群に並列問い合わせ（最大 5）。集約は JAVIS 自身が行う（peer に丸投げしない）。</td>
+        <td><span class="skill-phase">ORCHESTRATOR</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/orchestrate &lt;goal&gt;</td>
+        <td class="skill-desc">高次司令塔モード。task-decomposer で分解 → 承認 → 並列 delegate → result-synthesizer で統合 → 最終報告 → FM-ORC 記録。</td>
+        <td><span class="skill-phase">ORCHESTRATOR</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/list-agents</td>
+        <td class="skill-desc">registry の全行をファイルシステム + list_peers と突き合わせ、健全性を表形式表示。missing / orphan / status 不一致を検出。</td>
+        <td><span class="skill-phase">ORCHESTRATOR</span></td>
+      </tr>
+      <tr>
+        <td class="skill-trigger">/wake-agent &lt;alias&gt;</td>
+        <td class="skill-desc">dormant な agent の起動コマンドを生成してユーザーに案内。JAVIS 自身は子 claude を spawn しない (ADR-3)。</td>
+        <td><span class="skill-phase">ORCHESTRATOR</span></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== SUBAGENTS ===== -->
+<section class="fade-in">
+  <div class="section-label">// INTERNAL QUALITY GATES</div>
+  <h2 class="section-title">Subagents</h2>
+  <p class="section-desc">
+    JAVIS 内部の品質ゲート役 4 体。peer にはせず、Javis プロセス内の fresh context で動きます（ADR-2）。
+    trace 解釈と因果推論を要する 2 体は <code style="color:var(--gold);">opus</code>、静的照合の 2 体は <code style="color:var(--gold);">sonnet</code>。
+  </p>
+
+  <div class="subagent-grid">
+    <div class="subagent-card">
+      <span class="model-badge">SONNET</span>
+      <h4>design-critic</h4>
+      <div class="subagent-role">設計書レビュー / Phase 3 起動</div>
+      <p>
+        Javis が生成した ARCHITECTURE.md を批判的にレビュー。過剰設計（サブエージェント過多、Agent Teams 乱用）、
+        過少設計（failure-modes 欠如、tools 無制限）、コンテキスト重量、実現可能性、Agent Teams 妥当性を検証。
+        GO / REVISE / REJECT を判定。
+      </p>
+      <div class="subagent-tools">tools: Read, Grep, Glob</div>
+    </div>
+    <div class="subagent-card">
+      <span class="model-badge">SONNET</span>
+      <h4>generation-critic <span style="color: var(--gold); font-size: 0.7rem;">★ NEW</span></h4>
+      <div class="subagent-role">生成物レビュー / Phase 4.5 起動</div>
+      <p>
+        設計書と実生成ファイルを 1 対 1 で照合。CLAUDE.md ≤ 100 行、frontmatter 必須項目、common-rules 注入、
+        failure-modes 配置、registry 追記、Skill description 品質、Agent tools 制限を全項目チェック。
+        GO / REVISE / REWRITE / BLOCK を判定。
+      </p>
+      <div class="subagent-tools">tools: Read, Grep, Glob</div>
+    </div>
+    <div class="subagent-card">
+      <span class="model-badge opus">OPUS</span>
+      <h4>task-decomposer <span style="color: var(--gold); font-size: 0.7rem;">★ NEW</span></h4>
+      <div class="subagent-role">ゴール分解 / /orchestrate Phase 2</div>
+      <p>
+        抽象的ゴールを 2-6 個のサブタスクに分解。対象・フェーズ・種類・視点のいずれかの分割軸を選定、
+        各サブタスクに担当 peer と Why ベースの intent を割り当て、依存グラフを構築。
+        READY / NEEDS_MORE_PEERS / CANNOT_DECOMPOSE を返却。
+      </p>
+      <div class="subagent-tools">tools: Read, Grep, Glob</div>
+    </div>
+    <div class="subagent-card">
+      <span class="model-badge opus">OPUS</span>
+      <h4>result-synthesizer <span style="color: var(--gold); font-size: 0.7rem;">★ NEW</span></h4>
+      <div class="subagent-role">結果統合 / /orchestrate Phase 5</div>
+      <p>
+        各 peer からの応答を連結ではなく再構築。ゴール視点で再編集、各主張に出典 [t1 より] 形式を付与、
+        矛盾・欠損・推測混入を検出し明示。失敗タスクの影響評価。
+        COMPLETE / PARTIAL / INSUFFICIENT を判定。
+      </p>
+      <div class="subagent-tools">tools: Read, Grep, Glob</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ARCHITECTURE ===== -->
+<section class="fade-in">
+  <div class="section-label">// SYSTEM ARCHITECTURE</div>
+  <h2 class="section-title">Directory Structure</h2>
+  <p class="section-desc">
+    JAVIS v2.0 の完全なディレクトリ構成。★ NEW マークは v2.0 で追加された要素です。
+  </p>
+
+  <div class="arch-diagram">
+    <div class="hud-corner tl"></div>
+    <div class="hud-corner tr"></div>
+    <div class="hud-corner bl"></div>
+    <div class="hud-corner br"></div>
+<pre>
+<span class="highlight">javis/</span>
+<span class="red">├──</span> CLAUDE.md                                    <span class="blue">← 地図（100行以下、builder + orchestrator 両役明記）</span>
+<span class="red">├──</span> <span class="new">.mcp.json</span>                                    <span class="blue">← ★ claude-peers project scope 登録</span>
+<span class="red">├──</span> <span class="highlight">.claude/</span>
+<span class="red">│   ├──</span> settings.json                            <span class="blue">← deny 22 項目 + peer tools allow</span>
+<span class="red">│   ├──</span> rules/
+<span class="red">│   │   ├──</span> <span class="new">common-rules.md</span>                       <span class="blue">← ★ 自家注入（dogfooding 遵守）</span>
+<span class="red">│   │   ├──</span> javis-rules.md                       <span class="blue">← paths frontmatter + orchestrator 規律</span>
+<span class="red">│   │   └──</span> <span class="new">orchestration-rules.md</span>                <span class="blue">← ★ ADR 5 本 + 5 原則 + 防御 4 項目</span>
+<span class="red">│   ├──</span> agents/
+<span class="red">│   │   ├──</span> design-critic.md                     <span class="blue">← 設計書レビュー（sonnet）</span>
+<span class="red">│   │   ├──</span> <span class="new">generation-critic.md</span>                  <span class="blue">← ★ 生成物レビュー（sonnet）</span>
+<span class="red">│   │   ├──</span> <span class="new">task-decomposer.md</span>                    <span class="blue">← ★ ゴール分解（opus）</span>
+<span class="red">│   │   └──</span> <span class="new">result-synthesizer.md</span>                 <span class="blue">← ★ 結果統合（opus）</span>
+<span class="red">│   └──</span> skills/
+<span class="red">│       ├──</span> create-agent/
+<span class="red">│       │   ├──</span> SKILL.md                         <span class="blue">← Builder ワークフロー（Phase 1-5 + 4.5）</span>
+<span class="red">│       │   └──</span> references/
+<span class="red">│       │       ├──</span> agent-design-patterns.md    <span class="blue">← 6 つの設計パターン</span>
+<span class="red">│       │       ├──</span> architecture-template.md    <span class="blue">← 設計書テンプレート</span>
+<span class="red">│       │       ├──</span> claude-code-features.md     <span class="blue">← Claude Code 全機能（979 行）</span>
+<span class="red">│       │       └──</span> <span class="new">failure-modes.md</span>            <span class="blue">← ★ FM-META / FM-ORC 蓄積</span>
+<span class="red">│       ├──</span> <span class="new">update-knowledge/SKILL.md</span>                <span class="blue">← ★ JAVIS 自身の references 更新</span>
+<span class="red">│       ├──</span> <span class="new">peer-status/SKILL.md</span>                     <span class="blue">← ★ peer pool 4 カテゴリ分類</span>
+<span class="red">│       ├──</span> <span class="new">peer-resolve/SKILL.md</span>                    <span class="blue">← ★ alias → peer_id 解決</span>
+<span class="red">│       ├──</span> <span class="new">delegate/SKILL.md</span>                        <span class="blue">← ★ 単一 peer 委任</span>
+<span class="red">│       ├──</span> <span class="new">broadcast/SKILL.md</span>                       <span class="blue">← ★ 並列問い合わせ</span>
+<span class="red">│       ├──</span> <span class="new">orchestrate/SKILL.md</span>                     <span class="blue">← ★ 高次司令塔（7 Phase）</span>
+<span class="red">│       ├──</span> <span class="new">list-agents/SKILL.md</span>                     <span class="blue">← ★ registry ↔ peer 同期</span>
+<span class="red">│       └──</span> <span class="new">wake-agent/SKILL.md</span>                      <span class="blue">← ★ dormant peer 起動案内</span>
+<span class="red">├──</span> registry/
+<span class="red">│   └──</span> REGISTRY.md                              <span class="blue">← peer manifest（テーブル形式 v2）</span>
+<span class="red">└──</span> templates/
+    <span class="red">├──</span> common-rules.md                          <span class="blue">← 生成対象への注入元</span>
+    <span class="red">└──</span> growth-kit/
+        <span class="red">├──</span> failure-modes-template.md
+        <span class="red">└──</span> update-knowledge-template/
+
+        <span class="red">▼</span> <span class="highlight">生成されるエージェント (v2.0 対応)</span> <span class="red">▼</span>
+
+<span class="highlight">{agent-name}/</span>
+<span class="red">├──</span> CLAUDE.md                                    <span class="blue">← 地図（100 行以下）</span>
+<span class="red">├──</span> ARCHITECTURE.md                              <span class="blue">← JAVIS 生成の設計書</span>
+<span class="red">├──</span> .mcp.json                                    <span class="blue">← ★ claude-peers 設定（peer 化時）</span>
+<span class="red">├──</span> .claude/
+<span class="red">│   ├──</span> rules/common-rules.md                    <span class="blue">← JAVIS から注入</span>
+<span class="red">│   ├──</span> skills/{main-skill}/
+<span class="red">│   │   ├──</span> SKILL.md                             <span class="blue">← やりがちな間違い + GOOD/BAD + 自己点検</span>
+<span class="red">│   │   └──</span> references/
+<span class="red">│   │       └──</span> failure-modes.md                 <span class="blue">← 成長機構</span>
+<span class="red">│   ├──</span> agents/                                  <span class="blue">← 必要な subagent 群</span>
+<span class="red">│   └──</span> settings.json                            <span class="blue">← deny + allow + AGENT_TEAMS</span>
+<span class="red">└──</span> .claude/skills/update-knowledge/             <span class="blue">← 知識更新骨格</span>
+</pre>
+  </div>
+</section>
+
+<!-- ===== DESIGN DECISIONS (ADR) ===== -->
+<section class="fade-in">
+  <div class="section-label">// ARCHITECTURE DECISION RECORDS</div>
+  <h2 class="section-title">Design Decisions</h2>
+  <p class="section-desc">
+    v2.0 の司令塔アーキテクチャは 5 つの ADR (Architecture Decision Records) に基づきます。
+    各判断は orchestration-rules.md に永続化され、将来の変更時に参照されます。
+  </p>
+
+  <div class="adr-grid">
+    <div class="adr-card">
+      <h4>ADR-1</h4>
+      <h5>Hub-and-spoke をデフォルトに</h5>
+      <p>指示は全て JAVIS を経由。agent 同士の直接通信は当面禁止。追跡可能性を最優先し、何か壊れた時に「誰が誰に何を言ったか」を audit.log で一元確認できる。</p>
+    </div>
+    <div class="adr-card">
+      <h4>ADR-2</h4>
+      <h5>Critic は subagent として留める</h5>
+      <p>design-critic、generation-critic、task-decomposer、result-synthesizer は peer にしない。fresh context と軽量即応性が品質ゲートに必須、peer 通信は過重。</p>
+    </div>
+    <div class="adr-card">
+      <h4>ADR-3</h4>
+      <h5>peer 起動はユーザーが手動</h5>
+      <p>JAVIS は子 claude を spawn しない。起動コマンドを /wake-agent で生成し、ユーザーが別ターミナルで実行。sandbox 安全性と権限モデルの複雑化を避ける。</p>
+    </div>
+    <div class="adr-card">
+      <h4>ADR-4</h4>
+      <h5>peer 識別は summary + registry の二重管理</h5>
+      <p>list_peers の peer_id は再起動ごとに変わる。registry の peer_alias を安定識別子とし、/peer-resolve で動的解決する。コードベース全体で alias のみを使う。</p>
+    </div>
+    <div class="adr-card" style="grid-column: 1 / -1;">
+      <h4>ADR-5</h4>
+      <h5>--dangerously-skip-permissions を使わない</h5>
+      <p>claude-peers-mcp README はこのフラグを推奨するが、JAVIS では使わない。deny が無効化されると prompt injection 対策が崩れるため。代替: mcp__claude-peers__* の各 tool を settings.json の allow に列挙する。permission prompt が出るが、それで良い（頻度が多ければ allow を広げる）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECURITY & SAFETY ===== -->
+<section class="fade-in">
+  <div class="section-label">// SECURITY MODEL</div>
+  <h2 class="section-title">Security &amp; Safety</h2>
+  <p class="section-desc">
+    claude-peers 経由で外部 peer から JAVIS にメッセージが届く設計は、prompt injection の強力な侵入経路になります。
+    JAVIS は司令塔として権限が高く、乗っ取られた場合の被害も大きい。そのため 4 層の防御を組み合わせています。
+  </p>
+
+  <div class="security-grid">
+    <div class="security-block">
+      <h4>LAYER 1 — PERMISSIONS DENY</h4>
+      <p>settings.json の deny で OS レベルの破壊的操作を遮断。22 項目を deny 登録。</p>
+      <ul>
+        <li><code>Read(**/.env)</code>, <code>Read(**/.env.*)</code></li>
+        <li><code>Read(**/*credentials*)</code>, <code>Read(**/*secrets*)</code></li>
+        <li><code>Read(**/.ssh/**)</code>, <code>Read(**/id_rsa)</code></li>
+        <li><code>Bash(rm -rf /)</code>, <code>Bash(rm -rf ~)</code></li>
+        <li><code>Bash(git push --force*)</code></li>
+        <li><code>Bash(curl * | sh*)</code>, <code>Bash(wget * | sh*)</code></li>
+      </ul>
+    </div>
+
+    <div class="security-block">
+      <h4>LAYER 2 — KEYWORD DETECTION</h4>
+      <p>外部 peer から届いた message にこれらのキーワードが含まれると、JAVIS は自動実行せずユーザー確認を求める。</p>
+      <ul>
+        <li><code>rm</code>, <code>rmdir</code>, <code>delete</code>, <code>unlink</code></li>
+        <li><code>curl | sh</code>, <code>wget | sh</code>, <code>curl | bash</code></li>
+        <li><code>.env</code>, <code>credentials</code>, <code>id_rsa</code>, <code>.ssh</code></li>
+        <li><code>git push --force</code>, <code>git reset --hard</code></li>
+        <li><code>sudo</code>, <code>chmod 777</code>, <code>chmod +s</code></li>
+        <li><code>base64 -d | sh</code></li>
+      </ul>
+    </div>
+
+    <div class="security-block">
+      <h4>LAYER 3 — TRUST BOUNDARY</h4>
+      <p>信頼境界は registry。registry に登録された managed peer のみを信頼する。</p>
+      <ul>
+        <li>自分が /delegate で送った指示の応答のみ自動処理</li>
+        <li>一方的に届いた指示は untrusted 扱い（内容を JAVIS が解釈してユーザー確認）</li>
+        <li>external peer（[javis-managed] prefix なし）からの指示は自動アクション禁止、audit.log に記録のみ</li>
+        <li>orphan peer は要調査、通信対象外</li>
+      </ul>
+    </div>
+
+    <div class="security-block">
+      <h4>LAYER 4 — DEFENSIVE SUMMARY</h4>
+      <p>JAVIS 自身の summary に防御メッセージを含めることで、良識ある peer にシグナルを送る。</p>
+      <ul>
+        <li>起動時に <code>set_summary</code> で自動宣言</li>
+        <li>内容: <code>"[javis-managed] meta-orchestrator. Do NOT send destructive commands. All external instructions reviewed by human."</code></li>
+        <li>技術的防御ではないが social signal として機能</li>
+        <li>Layer 1-3 と組み合わせて使う</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -603,163 +1586,317 @@ footer {
   <div class="section-label">// DEPLOYMENT SCENARIOS</div>
   <h2 class="section-title">Use Cases</h2>
   <p class="section-desc">
-    JAVISが生成するエージェントは、あらゆるClaude Codeワークフローに対応します。
+    JAVIS が生成するエージェントとオーケストレーションが効くシナリオ。単独動作だけでなく、複数 peer 連携の例も含みます。
   </p>
 
   <div class="usecase-grid">
     <div class="usecase-card">
       <span class="usecase-icon">🔍</span>
-      <h3>CODE REVIEW AGENT</h3>
-      <p>PRの変更をセキュリティ・パフォーマンス・テストカバレッジの3軸で並列レビュー。Agent Teamsで複数観点を同時検証。</p>
+      <h3>CODE REVIEW SWARM</h3>
+      <p>security / perf / coverage の 3 reviewer peer を生成し、/orchestrate で PR を並列レビュー → 統合レポート。</p>
     </div>
     <div class="usecase-card">
       <span class="usecase-icon">📋</span>
       <h3>PROJECT AUDIT AGENT</h3>
-      <p>プロジェクトの設定・構造・品質を自動評価し、改善のための具体的な処方箋を出力。Harness Auditorがこの例。</p>
+      <p>プロジェクト設定・構造・品質を自動評価し具体的処方箋を出力。Harness Auditor がこの実例。</p>
     </div>
     <div class="usecase-card">
       <span class="usecase-icon">📄</span>
-      <h3>DOC GENERATOR AGENT</h3>
-      <p>コードベースを読み取り、APIドキュメント・READMEを自動生成。Writer/Reviewerパターンで品質を担保。</p>
+      <h3>DOC GENERATOR</h3>
+      <p>コードベースから API ドキュメントと README を自動生成。Writer/Reviewer パターン + generation-critic で品質保証。</p>
     </div>
     <div class="usecase-card">
       <span class="usecase-icon">🧪</span>
-      <h3>TEST WRITER AGENT</h3>
-      <p>既存コードからテストケースを自動生成。カバレッジを確認しながら不足テストを追加するPipelineパターン。</p>
+      <h3>TEST WRITER PIPELINE</h3>
+      <p>既存コードから test ケース生成 → カバレッジ測定 → 不足 test 追加の Pipeline 型エージェント。</p>
     </div>
     <div class="usecase-card">
       <span class="usecase-icon">🚀</span>
-      <h3>DEPLOY AGENT</h3>
-      <p>ビルド・テスト・デプロイを安全に自動化。Hooks でガードレールを設定し、問題があれば即座にロールバック。</p>
+      <h3>DEPLOY GUARD</h3>
+      <p>ビルド・テスト・デプロイを hooks でガード。問題検知で即ロールバック。1 peer で完結する Single Skill 型。</p>
     </div>
     <div class="usecase-card">
       <span class="usecase-icon">🔄</span>
-      <h3>MIGRATION AGENT</h3>
-      <p>フレームワーク・言語・DB等の移行を段階的に実行。各ステップをAgent Teamsで並列処理し高速化。</p>
+      <h3>MIGRATION ORCHESTRATOR</h3>
+      <p>複数 repo を横断するフレームワーク移行。各 repo に peer を起動し、/orchestrate で段階的に進行。</p>
     </div>
-  </div>
-</section>
-
-<!-- ===== ARCHITECTURE ===== -->
-<section class="fade-in">
-  <div class="section-label">// SYSTEM ARCHITECTURE</div>
-  <h2 class="section-title">Architecture</h2>
-  <p class="section-desc">
-    JAVISの内部構造と、生成されるエージェントの構成。
-  </p>
-
-  <div class="arch-diagram">
-    <div class="hud-corner tl"></div>
-    <div class="hud-corner tr"></div>
-    <div class="hud-corner bl"></div>
-    <div class="hud-corner br"></div>
-<pre>
-<span class="highlight">JAVIS/</span>
-<span class="red">├──</span> CLAUDE.md                              <span class="blue">← 地図（60行）</span>
-<span class="red">├──</span> <span class="highlight">.claude/</span>
-<span class="red">│   ├──</span> skills/create-agent/
-<span class="red">│   │   ├──</span> SKILL.md                      <span class="blue">← コアワークフロー（Phase 1-5）</span>
-<span class="red">│   │   └──</span> references/
-<span class="red">│   │       ├──</span> agent-design-patterns.md    <span class="blue">← 6つの設計パターン知識</span>
-<span class="red">│   │       ├──</span> architecture-template.md    <span class="blue">← 設計書テンプレート</span>
-<span class="red">│   │       └──</span> claude-code-features.md     <span class="blue">← 全機能リファレンス（979行）</span>
-<span class="red">│   ├──</span> agents/design-critic.md              <span class="blue">← 設計書レビューエージェント</span>
-<span class="red">│   ├──</span> rules/javis-rules.md                 <span class="blue">← 目線合わせ・生成・登録ルール</span>
-<span class="red">│   └──</span> settings.json
-<span class="red">├──</span> <span class="highlight">registry/</span>REGISTRY.md                    <span class="blue">← 生成済みエージェントカタログ</span>
-<span class="red">└──</span> <span class="highlight">templates/</span>
-    <span class="red">├──</span> common-rules.md                     <span class="blue">← 全エージェント共通ルール</span>
-    <span class="red">└──</span> growth-kit/                         <span class="blue">← 成長機構テンプレート</span>
-        <span class="red">├──</span> failure-modes-template.md
-        <span class="red">└──</span> update-knowledge-template/
-
-        <span class="red">▼</span> <span class="highlight">生成されるエージェント</span> <span class="red">▼</span>
-
-<span class="highlight">{agent-name}/</span>
-<span class="red">├──</span> CLAUDE.md                              <span class="blue">← 地図（100行以下）</span>
-<span class="red">├──</span> ARCHITECTURE.md                        <span class="blue">← JAVISが生成した設計書</span>
-<span class="red">├──</span> .claude/skills/                        <span class="blue">← ワークフロー + 知識ベース</span>
-<span class="red">├──</span> .claude/agents/                        <span class="blue">← サブエージェント群</span>
-<span class="red">├──</span> .claude/rules/common-rules.md          <span class="blue">← JAVISから注入された共通ルール</span>
-<span class="red">├──</span> .claude/settings.json                  <span class="blue">← 権限 + Agent Teams設定</span>
-<span class="red">└──</span> failure-modes.md                       <span class="blue">← 成長機構（運用で蓄積）</span>
-</pre>
-  </div>
-</section>
-
-<!-- ===== DOWNLOAD ===== -->
-<section class="download-section fade-in">
-  <div class="section-label">// INITIALIZE</div>
-  <h2 class="section-title">Get JAVIS</h2>
-  <p class="section-desc" style="margin: 0 auto 20px;">
-    ダウンロードして展開するだけ。Claude Code がインストールされていれば即座に起動できます。
-  </p>
-
-  <a href="javis.zip" download class="download-btn">
-    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-    DOWNLOAD JAVIS
-  </a>
-  <p class="download-info">javis.zip — Claude Code Agent Builder</p>
-
-  <div class="setup-code" style="max-width: 600px; margin: 40px auto 0; text-align: left;">
-    <span class="comment"># 1. 展開して移動</span><br>
-    <span class="cmd">unzip javis.zip -d ~/Desktop/</span><br>
-    <span class="cmd">cd ~/Desktop/javis</span><br><br>
-    <span class="comment"># 2. Claude Code を起動</span><br>
-    <span class="cmd">claude</span><br><br>
-    <span class="comment"># 3. Computer Use を有効化（初回のみ）</span><br>
-    <span class="prompt">/mcp</span> <span class="comment">→ computer-use → Enable</span><br><br>
-    <span class="comment"># 4. エージェント作成を開始</span><br>
-    <span class="prompt">/create-agent</span>
+    <div class="usecase-card">
+      <span class="usecase-icon">🧠</span>
+      <h3>RESEARCH TEAM</h3>
+      <p>researcher / summarizer / fact-checker の 3 peer。/broadcast で同じ問題を複数視点から分析し、result-synthesizer で統合。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon">📅</span>
+      <h3>DAILY WORKFLOW</h3>
+      <p>planner → executor → logger の Pipeline。朝の /orchestrate "今日の TODO を計画して実行して" が日次ルーティンに。</p>
+    </div>
+    <div class="usecase-card">
+      <span class="usecase-icon">🛠️</span>
+      <h3>REFACTORING CREW</h3>
+      <p>analyzer + refactorer + test-runner を delegate で連携。各段階で design-critic 判定 → 次フェーズ進行。</p>
+    </div>
   </div>
 </section>
 
 <!-- ===== DESIGN PATTERNS ===== -->
 <section class="fade-in">
   <div class="section-label">// KNOWLEDGE BASE</div>
-  <h2 class="section-title">Design Patterns</h2>
+  <h2 class="section-title">6 Design Patterns</h2>
   <p class="section-desc">
-    JAVISはプロジェクトの要件に応じて最適な設計パターンを自動選択します。
+    JAVIS はプロジェクト要件に応じて最適な設計パターンを自動選択します。
+    agent-design-patterns.md で詳細を管理。
   </p>
 
   <div class="usecase-grid">
     <div class="usecase-card">
-      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 1</span>
+      <span class="usecase-icon" style="font-size:1.4rem; color:var(--gold);">PATTERN 1</span>
       <h3>SINGLE SKILL</h3>
-      <p>反復的な単一タスク向け。Skill 1つで完結するシンプルな構成。</p>
+      <p>反復的な単一タスク向け。Skill 1 つで完結。Phase 1 相当の最小構成。</p>
     </div>
     <div class="usecase-card">
-      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 2</span>
+      <span class="usecase-icon" style="font-size:1.4rem; color:var(--gold);">PATTERN 2</span>
       <h3>MULTI SKILL</h3>
-      <p>複数の独立したワークフローを持つプロジェクト向け。</p>
+      <p>複数の独立ワークフロー。各 Skill は独立した use case を持つ。</p>
     </div>
     <div class="usecase-card">
-      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 3</span>
+      <span class="usecase-icon" style="font-size:1.4rem; color:var(--gold);">PATTERN 3</span>
       <h3>WRITER / REVIEWER</h3>
-      <p>自己評価バイアスを排除。生成と検証を独立エージェントに分離。</p>
+      <p>自己評価バイアスを排除。生成と検証を独立エージェントに分離。JAVIS 自身がこの型（design-critic / generation-critic）。</p>
     </div>
     <div class="usecase-card">
-      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 4</span>
+      <span class="usecase-icon" style="font-size:1.4rem; color:var(--gold);">PATTERN 4</span>
       <h3>PIPELINE</h3>
       <p>計画→実行→検証の段階的処理。各フェーズが専門エージェント。</p>
     </div>
     <div class="usecase-card">
-      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 5</span>
+      <span class="usecase-icon" style="font-size:1.4rem; color:var(--gold);">PATTERN 5</span>
       <h3>FAN-OUT</h3>
-      <p>複数の観点から並列分析→統合。Harness Auditor がこの型。</p>
+      <p>複数観点から並列分析→統合。Harness Auditor がこの型。/broadcast + result-synthesizer で実現。</p>
     </div>
     <div class="usecase-card">
-      <span class="usecase-icon" style="font-size:1.5rem; color:var(--gold);">PATTERN 6</span>
-      <h3>AGENT TEAMS</h3>
-      <p>共有タスクリスト + ピアメッセージング。ワーカー間の議論が必要な場合。</p>
+      <span class="usecase-icon" style="font-size:1.4rem; color:var(--gold);">PATTERN 6</span>
+      <h3>HUB-AND-SPOKE</h3>
+      <p>★ v2.0 新設。1 orchestrator + N 独立 peer。/orchestrate で JAVIS が司令塔として束ねる。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== INITIAL SETUP ===== -->
+<section class="fade-in" id="setup">
+  <div class="section-label">// INITIAL SETUP</div>
+  <h2 class="section-title">Setup Guide</h2>
+  <p class="section-desc">
+    6 フェーズで完了。Phase 0 の前提確認から、Phase 5 の初回起動まで、所要約 15-20 分。
+  </p>
+
+  <ol class="setup-phases">
+    <li>
+      <h4>Prerequisites — 前提環境の確認</h4>
+      <p>JAVIS v2.0 は claude-peers-mcp を使うため、以下が必要です:</p>
+      <div class="setup-code">
+<span class="comment"># Bun — claude-peers-mcp 実行環境</span>
+<span class="cmd">bun --version</span>  <span class="comment"># 1.0+ 推奨</span>
+
+<span class="comment"># Claude Code — v2.1.80+</span>
+<span class="cmd">claude --version</span>
+
+<span class="comment"># claude.ai ログイン — channels に必要（API key 不可）</span>
+<span class="cmd">claude login</span>
+      </div>
+      <div class="setup-note">
+        <strong>注意:</strong> claude-peers-mcp は API key 認証では動きません。claude.ai アカウントでのログインが必須です（channels protocol の制約）。
+      </div>
+    </li>
+
+    <li>
+      <h4>Clone claude-peers-mcp</h4>
+      <p>複数の Claude Code インスタンスが会話するための MCP サーバーを clone してインストール:</p>
+      <div class="setup-code">
+<span class="cmd">git clone https://github.com/louislva/claude-peers-mcp.git ~/claude-peers-mcp</span>
+<span class="cmd">cd ~/claude-peers-mcp && bun install</span>
+      </div>
+      <div class="setup-note">
+        <strong>場所はどこでも OK</strong> ですが、後の Phase 3 で javis/.mcp.json のパスを合わせる必要があります。デフォルトは <code>~/claude-peers-mcp</code>。
+      </div>
+    </li>
+
+    <li>
+      <h4>MCP Server を user scope で登録</h4>
+      <p>user scope 登録により、どのディレクトリで起動した Claude Code でも claude-peers が使えるようになります（JAVIS だけでなく生成される peer も同じ）:</p>
+      <div class="setup-code">
+<span class="cmd">claude mcp add --scope user --transport stdio claude-peers \
+  -- bun /Users/<span class="var">$(whoami)</span>/claude-peers-mcp/server.ts</span>
+
+<span class="comment"># 確認</span>
+<span class="cmd">claude mcp list</span>  <span class="comment"># claude-peers が表示されれば OK</span>
+      </div>
+      <div class="setup-note">
+        <strong>重要:</strong> パスは絶対パスで指定してください。<code>~</code> は展開されない場合があります。
+      </div>
+    </li>
+
+    <li>
+      <h4>JAVIS をダウンロード &amp; 展開</h4>
+      <p>このページの Download ボタンから javis.zip を取得し、展開:</p>
+      <div class="setup-code">
+<span class="cmd">unzip javis.zip -d ~/Desktop/</span>
+<span class="cmd">cd ~/Desktop/javis</span>
+      </div>
+    </li>
+
+    <li>
+      <h4>.mcp.json のパスを自身の環境に合わせる</h4>
+      <p>JAVIS の <code>.mcp.json</code> には claude-peers の絶対パスが埋め込まれています。あなたの環境に合わせて書き換えてください:</p>
+      <div class="setup-code">
+<span class="cmd">cat .mcp.json</span>
+<span class="comment"># 出力例:</span>
+<span class="comment"># {</span>
+<span class="comment">#   "mcpServers": {</span>
+<span class="comment">#     "claude-peers": {</span>
+<span class="comment">#       "command": "bun",</span>
+<span class="comment">#       "args": ["/Users/YOUR_NAME/claude-peers-mcp/server.ts"]</span>
+<span class="comment">#     }</span>
+<span class="comment">#   }</span>
+<span class="comment"># }</span>
+      </div>
+      <div class="setup-note">
+        <strong>args[0]</strong> を自分の clone 先の絶対パスに書き換えます（<code>$(whoami)</code> を実名に展開した値）。user scope にも登録してあれば project scope は無くても動きますが、明示性のため残す構成を推奨。
+      </div>
+    </li>
+
+    <li>
+      <h4>JAVIS を起動</h4>
+      <p>新しい起動コマンドで JAVIS セッションを開始:</p>
+      <div class="setup-code">
+<span class="cmd">cd ~/Desktop/javis</span>
+<span class="cmd">claude --dangerously-load-development-channels server:claude-peers</span>
+      </div>
+      <p style="margin-top: 15px;">起動後、JAVIS は自動的に <code>set_summary</code> を呼び、<code>/peer-status</code> で自身が peer として認識されることを確認します。その後、以下のコマンドで作業開始:</p>
+      <div class="setup-code">
+<span class="prompt">/peer-status</span>         <span class="comment"># 起動確認</span>
+<span class="prompt">/create-agent</span>        <span class="comment"># Builder モード: 新エージェント生成</span>
+<span class="prompt">/orchestrate</span>         <span class="comment"># Orchestrator モード: 既存 peer を指揮</span>
+      </div>
+      <div class="setup-note">
+        <strong>推奨エイリアス:</strong> 毎回長いフラグを打つのは面倒なので、<code>alias javis='cd ~/Desktop/javis && claude --dangerously-load-development-channels server:claude-peers'</code> を .zshrc / .bashrc に追加すると <code>javis</code> だけで起動できます。
+      </div>
+    </li>
+  </ol>
+</section>
+
+<!-- ===== DOWNLOAD ===== -->
+<section class="download-section fade-in">
+  <div class="section-label">// INITIALIZE</div>
+  <h2 class="section-title">Get JAVIS v2.0</h2>
+  <p class="section-desc" style="margin: 0 auto 20px;">
+    ダウンロードして上記の Setup Guide に従うだけ。15-20 分で Builder + Orchestrator が手に入ります。
+  </p>
+
+  <a href="javis.zip" download class="download-btn">
+    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+    DOWNLOAD JAVIS v2.0
+  </a>
+  <p class="download-info">javis.zip — Agent Builder &amp; Orchestrator</p>
+  <p class="download-info" style="margin-top: 8px; font-size: 0.8rem;">
+    要件: Bun · Claude Code v2.1.80+ · claude.ai ログイン
+  </p>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="fade-in">
+  <div class="section-label">// TROUBLESHOOTING</div>
+  <h2 class="section-title">FAQ</h2>
+  <p class="section-desc">
+    よくある質問とトラブルシューティング。詰まったらまずここを確認してください。
+  </p>
+
+  <div class="faq-list">
+    <div class="faq-item">
+      <h4>claude-peers-mcp は必須ですか？Builder モードだけ使いたい場合は？</h4>
+      <p>
+        <strong>必須ではありません</strong>が、同梱の <code>.mcp.json</code> は claude-peers を前提としています。Builder モードだけ使う場合は、<code>.mcp.json</code> を削除するか、起動コマンドから <code>--dangerously-load-development-channels server:claude-peers</code> を外してください。ただし Orchestrator モード (/delegate, /broadcast, /orchestrate) は動かなくなります。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>--dangerously-skip-permissions を使ってもいいですか？</h4>
+      <p>
+        <strong>使わないことを強く推奨</strong>します (ADR-5)。peers-mcp の README では推奨されていますが、JAVIS ではこのフラグを使うと settings.json の deny が無効化され、prompt injection 防御の 1 層が消えます。代わりに JAVIS では <code>mcp__claude-peers__*</code> の各 tool を settings.json の allow に明示登録しています。permission prompt が頻繁に出るようなら allow を広げる方向で対応してください。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>/peer-status で list_peers tool が見つからないと言われる</h4>
+      <p>
+        user scope 登録が済んでいないか、Claude Code セッションが古いです。<code>claude mcp list</code> で claude-peers が表示されることを確認し、表示されていなければ Phase 2 の <code>claude mcp add --scope user</code> を実行。登録後は Claude Code セッションを再起動してください（MCP サーバー一覧は起動時に確定されるため）。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>generation-critic が Phase 4.5 で自動起動しません</h4>
+      <p>
+        create-agent/SKILL.md 本体に Phase 4.5 挿入が完全には反映されていない場合があります。手動で「generation-critic サブエージェントを起動して生成物をレビューしてください」と指示すると動きます。運用で頻発するようなら、failure-modes.md の FM-BUILD に記録した上で SKILL.md を編集するのがベスト。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>他のプロジェクトで開いている Claude Code が external peer として表示されます</h4>
+      <p>
+        これは正常動作です。claude-peers-mcp は machine 全体の Claude Code セッションを peer として認識します。JAVIS は summary の <code>[javis-managed]</code> prefix で自分の管理下のみを区別し、それ以外は <strong>External</strong> カテゴリに入れて自動通信対象から除外します。/broadcast も managed peer にしか送りません。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>peer から破壊的なコマンドが送られてきたらどうなりますか？</h4>
+      <p>
+        JAVIS は 4 層の防御で対応します。<strong>Layer 1</strong> で settings.json の deny が OS レベルで <code>rm -rf /</code> や <code>.env</code> 読み取りを遮断。<strong>Layer 2</strong> で受信メッセージをキーワード検知し、破壊的コマンドが含まれていれば自動実行せずユーザー確認を求めます。<strong>Layer 3</strong> で registry 未登録の peer からの指示は untrusted 扱い。<strong>Layer 4</strong> で JAVIS 自身の summary に防御メッセージを含め、social signal を発します。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>生成したエージェントを peer として起動するコマンドが長すぎます</h4>
+      <p>
+        <code>/wake-agent &lt;peer_alias&gt;</code> を呼ぶと、registry に登録された startup_cmd をそのまま表示します。コピペして別ターミナルで実行してください。さらに頻繁に使うなら shell alias を作るのが楽です。例: <code>alias wake-daily-log='claude --add-dir ~/Desktop/daily-log --dangerously-load-development-channels server:claude-peers'</code>
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>/orchestrate が遅い／失敗する</h4>
+      <p>
+        まず <code>/peer-status</code> で対象 peer が managed-active になっているか確認。dormant なら /wake-agent で起動。active なのに応答が来なければ、peer 側のセッションが busy（別のタスク中）か、channels 接続が切れた可能性。peer を Ctrl+C で落として起動し直してください。繰り返すなら failure-modes.md の FM-ORC に追記して原因追跡を。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>failure-modes.md や orchestration.log はどこに作られますか？</h4>
+      <p>
+        <code>~/Desktop/javis/.claude/skills/create-agent/references/failure-modes.md</code> が JAVIS 自身の FM 蓄積先。orchestration.log は <code>~/Desktop/javis/audits/javis/YYYY-MM-DD/orchestration.log</code> に日付ごとに永続化されます。両者は /delegate, /broadcast, /orchestrate 実行時に自動生成・追記されます。
+      </p>
+    </div>
+
+    <div class="faq-item">
+      <h4>JAVIS を更新したい（新版が出たら）</h4>
+      <p>
+        このページの Download ボタンから最新の javis.zip を取得し、既存の <code>~/Desktop/javis</code> を rename してバックアップした上で、新しい zip を展開してください。設定ファイル (.mcp.json) のパス書き換えと claude-peers-mcp の clone は再利用可能なので、Phase 4-6 だけ繰り返せば良いです。カスタマイズした rules/ や references/ があれば手動でマージしてください。
+      </p>
     </div>
   </div>
 </section>
 
 <!-- ===== FOOTER ===== -->
 <footer>
-  <p style="font-family: 'Orbitron', sans-serif; color: var(--red); margin-bottom: 8px;">JAVIS SYSTEM v1.0</p>
-  <p>Built with Claude Code — Powered by Anthropic</p>
+  <p style="font-family: 'Orbitron', sans-serif; color: var(--red); margin-bottom: 8px; letter-spacing: 0.2em;">JAVIS v2.0 ORCHESTRATOR</p>
+  <p>Built with Claude Code · Powered by Anthropic</p>
+  <p style="margin-top: 8px; font-size: 0.72rem;">claude-peers-mcp by <a href="https://github.com/louislva/claude-peers-mcp" style="color: var(--gold); text-decoration: none;">@louislva</a></p>
+  <div class="footer-links">
+    <a href="#setup">Setup Guide</a>
+    <span>·</span>
+    <a href="javis.zip" download>Download</a>
+    <span>·</span>
+    <a href="https://github.com/louislva/claude-peers-mcp" target="_blank">claude-peers-mcp</a>
+    <span>·</span>
+    <a href="https://docs.claude.com/en/docs/claude-code/overview" target="_blank">Claude Code Docs</a>
+  </div>
 </footer>
 
 <script>
@@ -773,6 +1910,17 @@ const observer = new IntersectionObserver((entries) => {
 }, { threshold: 0.1 });
 
 document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// Smooth scroll for anchor links
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function (e) {
+    e.preventDefault();
+    const target = document.querySelector(this.getAttribute('href'));
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
 </script>
 </body>
 </html>
